@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Confession to You</title>
+  <style>
+    :root{
+      --soft-pink: #ffdee7;
+      --deep-indigo: #0a0a2a;
+      --glow: rgba(255, 150, 200, 0.12);
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      padding:0;
+      font-family: "Georgia", "Times New Roman", serif;
+      background: radial-gradient(circle at 20% 10%, #1a1a40 0%, #070719 40%, #000 100%);
+      color: #ffffff;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      overflow:hidden;
+    }
+
+    /* Stars layer */
+    .stars{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+    }
+    .star{
+      position:absolute;
+      width:2px;
+      height:2px;
+      background:#fff;
+      border-radius:50%;
+      opacity:0.6;
+      will-change:transform,opacity;
+      filter: drop-shadow(0 0 6px rgba(255,255,255,0.25));
+    }
+
+    /* Soft gradient glow behind the box */
+    .glow {
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background: radial-gradient(600px 400px at 50% 35%, rgba(246,213,255,0.08), rgba(255,235,240,0) 30%);
+      z-index:0;
+      mix-blend-mode: screen;
+    }
+
+    /* The confession card */
+    .confession-wrap{
+      position:relative;
+      z-index:2;
+      min-width:310px;
+      max-width:760px;
+      margin: 4vh auto;
+      padding: 36px;
+      border-radius:20px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      backdrop-filter: blur(10px) saturate(110%);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6), 0 0 40px rgba(255,150,190,0.06);
+      text-align:center;
+      transform-origin:center;
+      animation: float 6s ease-in-out infinite;
+    }
+    @keyframes float {
+      0% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-12px) scale(1.01); }
+      100% { transform: translateY(0px) scale(1); }
+    }
+
+    h1{
+      margin:0 0 14px 0;
+      font-size:2rem;
+      color: var(--soft-pink);
+      text-shadow: 0 0 12px rgba(255,190,230,0.18);
+    }
+
+    .subtitle {
+      font-size:0.95rem;
+      margin-bottom:18px;
+      color: #f6e8ef;
+      opacity:0.95;
+    }
+
+    p.confession {
+      margin: 0 auto 22px auto;
+      font-size:1.15rem;
+      line-height:1.7;
+      color: #fbf7fb;
+      max-width:640px;
+      white-space:pre-wrap; /* preserve line breaks when you paste text */
+    }
+
+    /* Music controls area */
+    .music-controls {
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:center;
+      margin-top:8px;
+      flex-wrap:wrap;
+    }
+
+    .btn {
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.08);
+      padding:10px 14px;
+      border-radius:12px;
+      color:#fff;
+      cursor:pointer;
+      font-size:0.95rem;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+      transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active { transform: translateY(1px) scale(.995); }
+    .small {
+      padding:8px 10px;
+      font-size:0.85rem;
+      border-radius:10px;
+    }
+
+    .file-input {
+      display:inline-block;
+      overflow:hidden;
+    }
+    input[type="file"]{
+      display:none;
+    }
+
+    .hint {
+      margin-top:10px;
+      font-size:0.86rem;
+      color:rgba(255,255,255,0.7);
+      opacity:0.9;
+    }
+
+    /* Floating hearts */
+    .floating-heart {
+      position:fixed;
+      z-index:1;
+      font-size:22px;
+      pointer-events:none;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45));
+      animation: riseHeart 5s linear infinite;
+      opacity:0.95;
+    }
+    @keyframes riseHeart {
+      0% { transform: translateY(0) scale(1); opacity:1; }
+      90% { opacity:0.2; }
+      100% { transform: translateY(-260px) scale(1.2); opacity:0; }
+    }
+
+    /* small responsive tweaks */
+    @media (max-width:520px){
+      .confession-wrap{ margin:6vh 18px; padding:22px; border-radius:18px; }
+      h1{ font-size:1.5rem; }
+      p.confession{ font-size:1rem; }
+    }
+
+    /* overlay prompt for mobile autoplay fallback */
+    .tap-to-play {
+      position:fixed;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      z-index:5;
+      background: linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.55));
+      color:#fff;
+      text-align:center;
+      padding:20px;
+      gap:16px;
+      visibility:hidden;
+      opacity:0;
+      transition:opacity .25s ease, visibility .25s;
+    }
+    .tap-to-play.show { visibility:visible; opacity:1; }
+    .tap-btn {
+      background:var(--soft-pink);
+      color:#111;
+      border-radius:12px;
+      padding:10px 16px;
+      font-weight:600;
+      box-shadow: 0 8px 20px rgba(255,150,190,0.12);
+    }
+  </style>
+</head>
+<body>
+  <!-- Stars container -->
+  <div class="stars" id="stars"></div>
+  <div class="glow" aria-hidden="true"></div>
+
+  <!-- Confession card -->
+  <main class="confession-wrap" role="main" aria-labelledby="conf-title">
+    <h1 id="conf-title">My Confession</h1>
+    <div class="subtitle">I wrote this for you — read it slow, please.</div>
+
+    <!-- Replace the text below with your exact confession (you can paste multiline). -->
+    <p class="confession 1" id="confessionText">
+I don’t know if words will ever be enough to carry what my heart feels,
+but tonight under these stars, I want to confess:
+I’ve tried a thousand times to stay silent, to lock these feelings inside, but the truth is I’m consumed by you. Every morning begins with your thought and every night ends with your name echoing in my mind. I laugh, I act normal, but deep down it’s only you, always you.
+
+Idk if it’s love ,obsession, surrender or it’s me laying down every wall and saying it as it is: I am  fully, recklessly, fearlessly drowned in those eyes, the innocence, the strength, the courage, the vibe. No backup plan, no second thoughts. Just you.
+
+Ik my limits though. Nothing else, just pure gratitude, unconditional love and respect for you from my side.
+
+You mean the world to me Drishti.
+    </p>
+
+    <div class="music-controls">
+      <button id="playPause" class="btn" aria-pressed="false">Play ♫</button>
+      <button id="muteBtn" class="btn small">Mute</button>
+
+      <label class="btn file-input" title="Upload an MP3 from your device">
+        Choose music
+        <input id="audioFile" type="file" accept="audio/*" />
+      </label>
+
+      <button id="replayBtn" class="btn small">Restart</button>
+    </div>
+
+    <div class="hint">Tip: upload your <code>music.mp3</code> or tap play. Autoplay may require a tap on some phones.</div>
+  </main>
+
+  <!-- Audio element. Put your music file named "music.mp3" next to this HTML, or use the file picker above. -->
+  <audio id="bgm" src="music.mp3" loop preload="metadata"></audio>
+
+  <!-- Tap-to-play overlay for mobile autoplay fallback -->
+  <div id="tapOverlay" class="tap-to-play" role="dialog" aria-modal="true" aria-hidden="true">
+    <div>
+      <div style="font-size:1.15rem;margin-bottom:12px;">Tap to play the music</div>
+      <button id="tapPlayBtn" class="tap-btn">Play & Open</button>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- Stars generation ---------- */
+    (function createStars(){
+      const container = document.getElementById("stars");
+      const count = 120;
+      for(let i=0;i<count;i++){
+        const s = document.createElement("div");
+        s.className = "star";
+        // place randomly across viewport
+        s.style.left = Math.random()*100 + "%";
+        s.style.top  = Math.random()*100 + "%";
+        const scale = 0.6 + Math.random()*1.6;
+        s.style.transform = "scale(" + scale + ")";
+        // twinkle using varying animation durations tied to opacity
+        s.style.animationDuration = (2 + Math.random()*4) + "s";
+        s.style.opacity = 0.25 + Math.random()*0.9;
+        container.appendChild(s);
+      }
+    })();
+
+    /* ---------- Floating hearts (occasional) ---------- */
+    (function hearts(){
+      function makeHeart(){
+        const h = document.createElement("div");
+        h.className = "floating-heart";
+        h.textContent = "💖";
+        h.style.left = (5 + Math.random()*90) + "vw";
+        h.style.bottom = ( -10 + Math.random()*10 ) + "vh";
+        h.style.fontSize = (14 + Math.random()*30) + "px";
+        h.style.animationDuration = (4 + Math.random()*4) + "s";
+        document.body.appendChild(h);
+        setTimeout(()=> h.remove(), 7000);
+      }
+      setInterval(makeHeart, 900);
+      // make a few right away
+      for(let i=0;i<3;i++) setTimeout(makeHeart, i*350);
+    })();
+
+    /* ---------- Audio controls ---------- */
+    const bgm = document.getElementById("bgm");
+    const playBtn = document.getElementById("playPause");
+    const muteBtn = document.getElementById("muteBtn");
+    const fileInput = document.getElementById("audioFile");
+    const replayBtn = document.getElementById("replayBtn");
+    const tapOverlay = document.getElementById("tapOverlay");
+    const tapPlayBtn = document.getElementById("tapPlayBtn");
+
+    let isPlaying = false;
+    let userInteracted = false;
+
+    // try to autoplay, many browsers block it; we'll handle fallback
+    function tryAutoplay(){
+      bgm.play().then(()=>{
+        isPlaying = true;
+        playBtn.textContent = "Pause ♪";
+        playBtn.setAttribute("aria-pressed", "true");
+        hideTapOverlay();
+      }).catch(()=> {
+        // show overlay on mobile/small screens so user can tap
+        if(window.innerWidth <= 900) showTapOverlay();
+      });
+    }
+
+    // play/pause toggle
+    playBtn.addEventListener("click", async () => {
+      userInteracted = true;
+      if(isPlaying){
+        bgm.pause();
+        isPlaying = false;
+        playBtn.textContent = "Play ♫";
+        playBtn.setAttribute("aria-pressed", "false");
+      } else {
+        try {
+          await bgm.play();
+          isPlaying = true;
+          playBtn.textContent = "Pause ♪";
+          playBtn.setAttribute("aria-pressed", "true");
+          hideTapOverlay();
+        } catch(err){
+          // If still blocked, show overlay
+          showTapOverlay();
+        }
+      }
+    });
+
+    // mute toggle
+    muteBtn.addEventListener("click", () => {
+      bgm.muted = !bgm.muted;
+      muteBtn.textContent = bgm.muted ? "Unmute" : "Mute";
+    });
+
+    // restart (seek 0 and play)
+    replayBtn.addEventListener("click", async () => {
+      bgm.currentTime = 0;
+      try { await bgm.play(); isPlaying = true; playBtn.textContent = "Pause ♪"; } catch(e){ showTapOverlay(); }
+    });
+
+    // file input replaces audio source (keeps loop & controls)
+    fileInput.addEventListener("change", (ev) => {
+      const f = ev.target.files[0];
+      if(!f) return;
+      const url = URL.createObjectURL(f);
+      bgm.src = url;
+      bgm.load();
+      // attempt to play immediately after user chosen file
+      bgm.play().then(()=>{
+        isPlaying = true;
+        playBtn.textContent = "Pause ♪";
+        hideTapOverlay();
+      }).catch(()=>{
+        showTapOverlay();
+      });
+    });
+
+    // Tap overlay handling (mobile friendly)
+    function showTapOverlay(){
+      tapOverlay.classList.add("show");
+      tapOverlay.setAttribute("aria-hidden", "false");
+    }
+    function hideTapOverlay(){
+      tapOverlay.classList.remove("show");
+      tapOverlay.setAttribute("aria-hidden", "true");
+    }
+    tapPlayBtn.addEventListener("click", async () => {
+      userInteracted = true;
+      try {
+        await bgm.play();
+        isPlaying = true;
+        playBtn.textContent = "Pause ♪";
+        hideTapOverlay();
+      } catch(e){
+        // nothing more to do; user likely blocked autoplay permanently
+        hideTapOverlay();
+      }
+    });
+
+    // If user clicks anywhere on the page, treat it as interaction (helps autoplay fallback)
+    document.addEventListener("click", function onceInteraction(){
+      if(!userInteracted){
+        userInteracted = true;
+        // If bgm has not a source yet or is paused, attempt to play once
+        if(bgm.paused){
+          bgm.play().then(()=>{
+            isPlaying = true;
+            playBtn.textContent = "Pause ♪";
+            hideTapOverlay();
+          }).catch(()=> {
+            // keep overlay if still blocked
+            if(window.innerWidth <= 900) showTapOverlay();
+          });
+        }
+      }
+      // only listen once
+      document.removeEventListener("click", onceInteraction);
+    }, {once:true});
+
+    // initial autoplay attempt after small delay
+    setTimeout(tryAutoplay, 600);
+
+    // accessibility: keyboard space toggles play/pause when focused on play button
+    playBtn.addEventListener("keyup", (e) => { if(e.key === " " || e.key === "Enter") playBtn.click(); });
+
+    // small safety: if user navigates away, pause audio (improves mobile battery)
+    document.addEventListener("visibilitychange", () => {
+      if(document.hidden) bgm.pause();
+    });
+
+  </script>
+</body>
+</html>
